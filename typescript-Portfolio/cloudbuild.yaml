@@ -1,0 +1,47 @@
+substitutions:
+  _MY_TAG: latest
+  _APPLICATION_NAME: ts-portfolio
+  _PROJECT_NAME: olas-420611
+steps:
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      [
+        "build",
+        "-t",
+        "gcr.io/${_PROJECT_NAME}/${_APPLICATION_NAME}:${_MY_TAG}",
+        "-f",
+        "Dockerfile",
+        ".",
+      ]
+
+  - name: "gcr.io/cloud-builders/docker"
+    args: ["push", "gcr.io/${_PROJECT_NAME}/${_APPLICATION_NAME}:${_MY_TAG}"]
+
+  - name: "gcr.io/cloud-builders/gcloud"
+    args:
+      [
+        "run",
+        "deploy",
+        "${_APPLICATION_NAME}",
+        "--image=gcr.io/${_PROJECT_NAME}/${_APPLICATION_NAME}:${_MY_TAG}",
+        "--concurrency=40",
+        "--memory=1Gi",
+        "--timeout=300",
+        "--allow-unauthenticated",
+        "--port=3000",
+        "--min-instances=0",
+        "--max-instances=10",
+        "--region=us-west1",
+        "--project=${_PROJECT_NAME}",
+      ]
+
+  - name: "gcr.io/cloud-builders/gcloud"
+    args:
+      [
+        "run",
+        "services",
+        "update-traffic",
+        "${_APPLICATION_NAME}",
+        "--to-latest",
+        "--region=us-west1",
+      ]
